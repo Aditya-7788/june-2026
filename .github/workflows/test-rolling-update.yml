@@ -1,0 +1,57 @@
+name: Rolling Update Practice
+
+on:
+  workflow_dispatch:
+    inputs:
+      old_version:
+        description: 'Purana version (nginx tag)'
+        default: '1.25-alpine'
+      new_version:
+        description: 'Naya version (nginx tag)'
+        default: '1.27-alpine'
+
+jobs:
+  rolling-update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Purane version ke 3 containers chalao
+        run: |
+          for i in 1 2 3; do
+            docker run -d --name web-$i -p 808$i:80 nginx:${{ github.event.inputs.old_version }}
+          done
+          sleep 3
+          docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}"
+
+      - name: Rolling update (ek-ek karke replace)
+        run: |
+          for i in 1 2 3; do
+            echo "=== web-$i ko update kar rahe hain ==="
+            docker rm -f web-$i
+
+            docker run -d --name web-$i -p 808$i:80 nginx:${{ github.event.inputs.new_version }}
+
+            # Health check: container ready hone tak wait karo (max 10 try)
+            for try in $(seq 1 10); do
+              if curl -fs http://localhost:808$i > /dev/null; then
+                echo "web-$i healthy hai"
+                break
+              fi
+              if [ "$try" = "10" ]; then
+                echo "web-$i healthy nahi hua, deploy fail"
+                exit 1
+              fi
+              sleep 2
+            done
+
+            echo "Abhi ki halat:"
+            docker ps --format "table {{.Names}}\t{{.Image}}"
+            sleep 2
+          done
+
+      - name: Final check, sab naye version par hain?
+        run: |
+          for i in 1 2 3; do
+            echo -n "web-$i -> "
+            curl -sI http://localhost:808$i | grep -i '^server'
+          done
