@@ -9,18 +9,13 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: code checkout first
-        uses: actions/checkout@v4
-
       - name: Node setup
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Dependencies install
-        run: npm ci
+        run: npm install
 
-      - name: test
+      - name: Tests chalao
         run: npm test
