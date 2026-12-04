@@ -2,6 +2,7 @@ using FintechJobPortal.Core.Models;
 
 namespace FintechJobPortal.Services.Interfaces;
 
+
 public interface IJobAggregatorService
 {
     Task<JobFilterResult> SearchJobsAsync(JobSearchQuery query, CancellationToken cancellationToken = default);
